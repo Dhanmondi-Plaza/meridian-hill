@@ -68,6 +68,28 @@ test('rejects invalid requests before forwarding', async () => {
   assert.equal((await run({ ...request(), method: 'GET' })).code, 405);
 });
 
+test('sends only the page path and explicit attribution fields to GHL', async () => {
+  process.env.GHL_WEBHOOK_URL = 'https://services.leadconnectorhq.com/hooks/test';
+  let sent;
+  global.fetch = async (_url, options) => { sent = JSON.parse(options.body); return { ok: true }; };
+  const result = await run(request({
+    page_url: 'https://meridian-hill.vercel.app/?utm_source=test&private_token=fixture#private-fragment'
+  }));
+  assert.equal(result.code, 200);
+  assert.equal(sent.page_url, 'https://meridian-hill.vercel.app/');
+  assert.equal(sent.utm_source, 'test');
+  assert.equal(sent.sms_consent, 'no');
+});
+
+test('reports uncertain transport failure as a delivery issue without retrying', async () => {
+  process.env.GHL_WEBHOOK_URL = 'https://services.leadconnectorhq.com/hooks/test';
+  let deliveries = 0;
+  global.fetch = async () => { deliveries++; throw new TypeError('Failed to fetch'); };
+  const result = await run(request());
+  assert.equal(result.code, 502);
+  assert.equal(deliveries, 1);
+});
+
 test('fails closed when webhook is absent or GHL rejects the inquiry', async () => {
   delete process.env.GHL_WEBHOOK_URL;
   assert.equal((await run(request())).code, 503);

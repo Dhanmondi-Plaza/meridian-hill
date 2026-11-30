@@ -20,7 +20,7 @@ inquiryForm.addEventListener('submit', async event => {
     phone: data.get('Phone (optional)'),
     details: data.get('Details'),
     website: data.get('website'),
-    page_url: location.href
+    page_url: location.origin + location.pathname
   };
   for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
     payload[key] = query.get(key) || '';

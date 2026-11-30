@@ -31,6 +31,7 @@ module.exports = async function handler(req, res) {
   } catch {
     return res.status(503).json({ error: 'Inquiries are temporarily unavailable. Please try again later.' });
   }
+  let payload;
   try {
     const data = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     if (!data || typeof data !== 'object' || Array.isArray(data) || JSON.stringify(data).length > 8192) {
@@ -61,7 +62,7 @@ module.exports = async function handler(req, res) {
     }
     const parts = name.split(/\s+/);
     const firstName = parts.shift();
-    const payload = {
+    payload = {
       brand: 'Meridian Hill',
       form_name: 'Event Inquiry',
       interest,
@@ -77,11 +78,18 @@ module.exports = async function handler(req, res) {
       phone,
       details,
       message: details,
-      page_url: sourcePage.href,
+      page_url: sourcePage.origin + sourcePage.pathname,
       ...utm,
       email_consent: 'no',
       sms_consent: 'no'
     };
+  } catch (error) {
+    if (error instanceof SyntaxError || error?.message === 'INVALID_FIELD' || error instanceof TypeError || error instanceof RangeError) {
+      return res.status(400).json({ error: 'Check the inquiry details and try again.' });
+    }
+    throw error;
+  }
+  try {
     const upstream = await fetch(destination, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -94,9 +102,6 @@ module.exports = async function handler(req, res) {
     }
     return res.status(200).json({ ok: true });
   } catch (error) {
-    if (error instanceof SyntaxError || error?.message === 'INVALID_FIELD' || error instanceof TypeError || error instanceof RangeError) {
-      return res.status(400).json({ error: 'Check the inquiry details and try again.' });
-    }
     console.error('Meridian Hill GHL delivery failed', error?.name || 'Unknown error');
     return res.status(502).json({ error: 'We could not confirm delivery. Please try again later.' });
   }
