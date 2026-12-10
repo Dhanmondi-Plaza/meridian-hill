@@ -73,6 +73,11 @@
   };
   reject.addEventListener('click', () => choose('rejected'));
   allow.addEventListener('click', () => choose('accepted'));
+  document.addEventListener('meridian-hill:inquiry-confirmed', () => {
+    if (document.getElementById('dm-google-analytics') && !window[`ga-disable-${id}`]) {
+      window.gtag('event', 'generate_lead', { form_name: 'event_inquiry' });
+    }
+  });
   if (current === 'accepted') start();
 })();
 
