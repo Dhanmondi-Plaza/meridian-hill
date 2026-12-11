@@ -23,7 +23,7 @@ module.exports = async function handler(req, res) {
   if (Number(req.headers['content-length']) > 8192) {
     return res.status(413).json({ error: 'Inquiry is too large.' });
   }
-  const webhook = process.env.GHL_WEBHOOK_URL;
+  const webhook = process.env.VERCEL_ENV === 'preview' ? process.env.PREVIEW_GHL_WEBHOOK_URL : process.env.GHL_WEBHOOK_URL;
   let destination;
   try {
     destination = new URL(webhook);
@@ -77,12 +77,13 @@ module.exports = async function handler(req, res) {
       phone,
       details,
       message: details,
-      page_url: sourcePage.href,
+      page_url: sourcePage.origin + '/',
       ...utm,
       email_consent: 'no',
       sms_consent: 'no'
     };
     const upstream = await fetch(destination, {
+      redirect: 'error',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
