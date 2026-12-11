@@ -46,6 +46,7 @@
   panel.hidden = current === 'accepted' || current === 'rejected';
   settings.addEventListener('click', () => { panel.hidden = !panel.hidden; if (!panel.hidden) reject.focus(); });
   const start = () => {
+    if (location.hostname.endsWith('.vercel.app') || ['localhost','127.0.0.1'].includes(location.hostname)) return;
     if (document.getElementById('dm-google-analytics')) return;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };

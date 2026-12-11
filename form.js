@@ -37,6 +37,7 @@ inquiryForm.addEventListener('submit', async event => {
     });
     const result = await response.json();
     if (!response.ok || result.ok !== true) throw new Error('DELIVERY_UNCONFIRMED');
+    window.gtag?.('event','inquiry_complete',{brand:'meridian-hill',inquiry_type:'event_date'});
     submitted = true;
     inquiryButton.textContent = siteT('Inquiry sent');
     inquiryFeedback.textContent = siteT('Thanks. Your inquiry was sent. Our team will follow up. This is not a reservation or date hold.');
