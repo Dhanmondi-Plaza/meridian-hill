@@ -3,6 +3,12 @@ const inquiryButton = inquiryForm.querySelector('button[type="submit"]');
 const inquiryFeedback = inquiryForm.querySelector('.feedback');
 let submitting = false;
 let submitted = false;
+let feedbackKey = '';
+
+function showFeedback(key) {
+  feedbackKey = key;
+  inquiryFeedback.textContent = siteT(key);
+}
 
 inquiryForm.addEventListener('submit', async event => {
   event.preventDefault();
@@ -28,7 +34,7 @@ inquiryForm.addEventListener('submit', async event => {
   submitting = true;
   inquiryButton.disabled = true;
   inquiryButton.textContent = siteT('Sending inquiry…');
-  inquiryFeedback.textContent = '';
+  showFeedback('');
   try {
     const response = await fetch('/api/lead', {
       method: 'POST',
@@ -40,10 +46,10 @@ inquiryForm.addEventListener('submit', async event => {
     window.gtag?.('event','inquiry_complete',{brand:'meridian-hill',inquiry_type:'event_date'});
     submitted = true;
     inquiryButton.textContent = siteT('Inquiry sent');
-    inquiryFeedback.textContent = siteT('Thanks. Your inquiry was sent. Our team will follow up. This is not a reservation or date hold.');
+    showFeedback('Thanks. Your inquiry was sent. Our team will follow up. This is not a reservation or date hold.');
     inquiryForm.reset();
   } catch {
-    inquiryFeedback.textContent = siteT('We could not confirm delivery. Your details are still here; please try again later.');
+    showFeedback('We could not confirm delivery. Your details are still here; please try again later.');
     inquiryButton.textContent = siteT('Send event inquiry →');
     inquiryButton.disabled = false;
   } finally {
@@ -52,5 +58,6 @@ inquiryForm.addEventListener('submit', async event => {
 });
 
 document.addEventListener('site-language-change', () => {
+  if (feedbackKey) inquiryFeedback.textContent = siteT(feedbackKey);
   inquiryButton.textContent = siteT(submitted ? 'Inquiry sent' : submitting ? 'Sending inquiry…' : 'Send event inquiry →');
 });
