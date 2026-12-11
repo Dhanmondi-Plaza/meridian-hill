@@ -1,0 +1,32 @@
+.meridian { --paper: #faf6ed; --ink: #2e2923; --accent: #70603b; --line: #d9ccb6; --muted: #62584c; }
+.meridian .topline { background: #332e27; }
+.meridian .header { background: var(--paper); }
+.meridian .nav { min-height: 68px; }
+.meridian .hero {
+  display: grid; grid-template-columns: 1fr minmax(0, .92fr);
+  gap: clamp(30px, 6vw, 96px); align-items: center;
+  padding: clamp(34px, 4.8vw, 74px) 0;
+}
+.meridian .hero h1 { font-size: clamp(3.7rem, 6.4vw, 6.6rem); line-height: .96; }
+.meridian .hero .eyebrow { margin-bottom: 18px; }
+.meridian .hero .lead { max-width: 48ch; line-height: 1.6; margin-top: 20px; }
+.meridian .hero-note { max-width: 48ch; }
+.venue-portrait { margin: 0; min-width: 0; position: relative; }
+.venue-portrait img {
+  display: block; width: 100%; height: clamp(390px, 37vw, 550px);
+  object-fit: cover; object-position: 53% 50%; border-radius: 52% 52% 3px 3px;
+}
+.venue-portrait figcaption { margin-top: 8px; text-align: center; font-size: .825rem; color: var(--muted); }
+.meridian .button { border-radius: 30px; }
+.meridian .statusline { padding-block: 24px; }
+.meridian #spaces .card { border: 0; background: transparent; border-top: 1px solid var(--line); border-radius: 0; padding-inline: 0; }
+.meridian #spaces .card .number { margin-bottom: 12px; }
+.meridian .occasion h3 { font-family: var(--headline); font-size: 1.75rem; }
+@media(max-width: 760px) {
+  .meridian .hero { grid-template-columns: 1fr; gap: 28px; padding-block: 32px; }
+  .meridian .hero h1 { font-size: clamp(3.5rem, 12vw, 5rem); }
+  .meridian .hero .lead { margin-top: 14px; }
+  .meridian .hero .actions { margin-top: 18px; }
+  .meridian .venue-portrait { width: min(100%, 480px); justify-self: center; }
+  .meridian .venue-portrait img { height: clamp(265px, 78vw, 410px); }
+}
