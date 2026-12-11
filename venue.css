@@ -57,3 +57,10 @@ body { padding-bottom: 0; }
   .header .menu { grid-column: 2; grid-row: 1; padding-inline: 10px; min-height: 44px; }
   #connect.section { padding-top: 32px; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .venue-portrait img { animation: venue-arch 1250ms cubic-bezier(.22,.68,.18,1) both; }
+  @keyframes venue-arch { from { clip-path: inset(12% 8% 0 round 50% 50% 0 0); } to { clip-path: inset(0 round 0); } }
+  #planning details[open] > :not(summary) { animation: planning-answer 260ms ease-out; }
+  @keyframes planning-answer { from { opacity: .25; transform: translateY(-5px); } }
+}
