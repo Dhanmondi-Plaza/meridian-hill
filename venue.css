@@ -1,6 +1,8 @@
 .meridian { --paper: #faf6ed; --ink: #2e2923; --accent: #70603b; --line: #d9ccb6; --muted: #62584c; }
 .meridian .topline { background: #332e27; }
-.meridian .header { background: var(--paper); }
+.meridian .header { background: #302a23; color: #fff7e9; }
+.meridian .header .menu { color: inherit; border-color: #a7977c; }
+.meridian .header :focus-visible { outline-color: #f6cc7e; }
 .meridian .nav { min-height: 68px; }
 .meridian .hero {
   display: grid; grid-template-columns: 1fr minmax(0, .92fr);
