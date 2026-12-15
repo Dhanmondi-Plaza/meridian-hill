@@ -42,12 +42,13 @@
 
   let saved;
   try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch {}
-  const current = saved && Date.now() - saved.at < 180 * 86400000 ? saved.choice : null;
+  const current = saved && Number.isFinite(saved.at) && saved.at <= Date.now() && Date.now() - saved.at < 180 * 86400000 ? saved.choice : null;
   panel.hidden = current === 'accepted' || current === 'rejected';
   settings.addEventListener('click', () => { panel.hidden = !panel.hidden; if (!panel.hidden) reject.focus(); });
   const start = () => {
     if (!['meridianhillnyc.com', 'www.meridianhillnyc.com'].includes(location.hostname)) return;
     if (document.getElementById('dm-google-analytics')) return;
+    window[`ga-disable-${id}`] = false;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag('js', new Date());
@@ -63,7 +64,8 @@
     panel.hidden = true;
     settings.focus();
     if (choice === 'accepted') start();
-    else if (document.getElementById('dm-google-analytics')) {
+    else {
+      const loaded = !!document.getElementById('dm-google-analytics');
       window[`ga-disable-${id}`] = true;
       document.cookie.split(';').forEach((part) => {
         const name = part.trim().split('=')[0];
@@ -72,7 +74,7 @@
           document.cookie = `${name}=; Max-Age=0; Path=/; Domain=meridianhillnyc.com`;
         }
       });
-      location.reload();
+      if (loaded) location.reload();
     }
   };
   reject.addEventListener('click', () => choose('rejected'));

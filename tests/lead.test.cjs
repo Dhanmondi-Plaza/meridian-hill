@@ -26,7 +26,7 @@ function request(overrides = {}, headers = {}) {
       phone: '+1 718 555 0100',
       details: 'Controlled test inquiry',
       page_url: 'https://meridian-hill.vercel.app/?utm_source=test',
-      utm_source: 'test',
+      analytics: true, utm_source: 'test',
       ...overrides
     }
   };
@@ -74,7 +74,7 @@ test('fails closed when webhook is absent or GHL rejects the inquiry', async () 
   assert.equal((await run(request())).code, 503);
   process.env.GHL_WEBHOOK_URL = 'https://services.leadconnectorhq.com/hooks/test';
   global.fetch = async () => ({ ok: false, status: 500 });
-  const result = await run(request());
+  const result = await run(request({ details: 'Unconfirmed inquiry' }));
   assert.equal(result.code, 502);
   assert.notEqual(result.body.ok, true);
 });

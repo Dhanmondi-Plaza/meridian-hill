@@ -1,5 +1,4 @@
-const allowedWebhookHost = 'services.leadconnectorhq.com';
-
+const {throttle,deliver} = require('../lib/intake.cjs');
 function field(value, max) {
   if (value == null) return '';
   if (typeof value !== 'string' || value.trim().length > max) throw new Error('INVALID_FIELD');
@@ -17,25 +16,17 @@ module.exports = async function handler(req, res) {
   if (!host || !origin || origin !== 'https://' + host) {
     return res.status(403).json({ error: 'Submit from the Meridian Hill website.' });
   }
-  if (!req.headers['content-type']?.startsWith('application/json')) {
+  const blocked = throttle(req,res);
+  if (blocked) return res.status(blocked).json({error:'Please try again later.'});
+  if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) {
     return res.status(415).json({ error: 'Invalid submission format.' });
   }
   if (Number(req.headers['content-length']) > 8192) {
     return res.status(413).json({ error: 'Inquiry is too large.' });
   }
-  const webhook = process.env.VERCEL_ENV === 'preview'
-    ? process.env.PREVIEW_GHL_WEBHOOK_URL
-    : process.env.VERCEL_ENV === 'production' ? (process.env.GHL_WEBHOOK_URL) : undefined;
-  let destination;
-  try {
-    destination = new URL(webhook);
-    if (destination.protocol !== 'https:' || destination.host !== allowedWebhookHost || destination.username || destination.password) throw new Error('INVALID_WEBHOOK');
-  } catch {
-    return res.status(503).json({ error: 'Inquiries are temporarily unavailable. Please try again later.' });
-  }
   try {
     const data = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-    if (!data || typeof data !== 'object' || Array.isArray(data) || JSON.stringify(data).length > 8192) {
+    if (!data || typeof data !== 'object' || Array.isArray(data) || Buffer.byteLength(JSON.stringify(data)) > 8192) {
       return res.status(400).json({ error: 'Invalid inquiry.' });
     }
     if (field(data.website, 200)) return res.status(400).json({ error: 'Invalid inquiry.' });
@@ -44,6 +35,7 @@ module.exports = async function handler(req, res) {
     const flexibility = field(data.date_flexibility, 80);
     const guests = Number(data.guest_count);
     const support = field(data.planning_support, 100);
+    if (!['','Space only','Space + setup / rentals','Space + catering coordination','Help with several details','Not sure yet'].includes(support)) return res.status(400).json({error:'Invalid planning choice.'});
     const name = field(data.name, 120);
     const email = field(data.email, 254);
     const phone = field(data.phone, 40);
@@ -61,7 +53,8 @@ module.exports = async function handler(req, res) {
     }
     const utm = {};
     for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
-      utm[key] = field(data[key], 150);
+      const tag = data.analytics === true ? field(data[key], 100) : '';
+      utm[key] = /^[\p{L}\p{N} ._+~:-]{1,100}$/u.test(tag) ? tag : '';
     }
     const parts = name.split(/\s+/);
     const firstName = parts.shift();
@@ -86,23 +79,12 @@ module.exports = async function handler(req, res) {
       email_consent: 'no',
       sms_consent: 'no'
     };
-    const upstream = await fetch(destination, {
-      redirect: 'error',
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10000)
-    });
-    if (!upstream.ok) {
-      console.error('Meridian Hill GHL delivery failed with status', upstream.status);
-      return res.status(502).json({ error: 'We could not confirm delivery. Please try again later.' });
-    }
-    return res.status(200).json({ ok: true });
+    return deliver(req,res,'events',payload);
   } catch (error) {
     if (error instanceof SyntaxError || error?.message === 'INVALID_FIELD' || error instanceof TypeError || error instanceof RangeError) {
       return res.status(400).json({ error: 'Check the inquiry details and try again.' });
     }
-    console.error('Meridian Hill GHL delivery failed', error?.name || 'Unknown error');
+
     return res.status(502).json({ error: 'We could not confirm delivery. Please try again later.' });
   }
 };

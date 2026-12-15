@@ -22,10 +22,11 @@ inquiryForm.addEventListener('submit', async event => {
   let analyticsAllowed = false;
   try {
     const saved = JSON.parse(localStorage.getItem('dm-analytics-choice'));
-    analyticsAllowed = saved?.choice === 'accepted' && Date.now() - saved.at < 180 * 86400000;
+    analyticsAllowed = saved?.choice === 'accepted' && Number.isFinite(saved.at) && saved.at <= Date.now() && Date.now() - saved.at < 180 * 86400000;
   } catch { /* Consent is optional. */ }
   const query = new URLSearchParams(analyticsAllowed ? location.search : '');
   const payload = {
+    analytics: analyticsAllowed,
     interest: data.get('Interest'),
     event_date: data.get('Preferred event date') || '',
     date_flexibility: data.get('Date flexibility'),
@@ -39,7 +40,8 @@ inquiryForm.addEventListener('submit', async event => {
     page_url: location.origin + location.pathname
   };
   for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
-    payload[key] = query.get(key) || '';
+    const tag = query.get(key) || '';
+    payload[key] = /^[\p{L}\p{N} ._+~:-]{1,100}$/u.test(tag) ? tag : '';
   }
   submitting = true;
   inquiryButton.disabled = true;
