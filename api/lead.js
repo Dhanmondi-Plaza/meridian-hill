@@ -14,7 +14,7 @@ module.exports = async function handler(req, res) {
   }
   const host = req.headers.host;
   const origin = req.headers.origin;
-  if (!host || !origin || !['https://' + host, 'http://' + host].includes(origin)) {
+  if (!host || !origin || origin !== 'https://' + host) {
     return res.status(403).json({ error: 'Submit from the Meridian Hill website.' });
   }
   if (!req.headers['content-type']?.startsWith('application/json')) {
@@ -23,11 +23,13 @@ module.exports = async function handler(req, res) {
   if (Number(req.headers['content-length']) > 8192) {
     return res.status(413).json({ error: 'Inquiry is too large.' });
   }
-  const webhook = process.env.VERCEL_ENV === 'preview' ? process.env.PREVIEW_GHL_WEBHOOK_URL : process.env.GHL_WEBHOOK_URL;
+  const webhook = process.env.VERCEL_ENV === 'preview'
+    ? process.env.PREVIEW_GHL_WEBHOOK_URL
+    : process.env.VERCEL_ENV === 'production' ? (process.env.GHL_WEBHOOK_URL) : undefined;
   let destination;
   try {
     destination = new URL(webhook);
-    if (destination.protocol !== 'https:' || destination.hostname !== allowedWebhookHost) throw new Error('INVALID_WEBHOOK');
+    if (destination.protocol !== 'https:' || destination.host !== allowedWebhookHost || destination.username || destination.password) throw new Error('INVALID_WEBHOOK');
   } catch {
     return res.status(503).json({ error: 'Inquiries are temporarily unavailable. Please try again later.' });
   }
@@ -47,7 +49,9 @@ module.exports = async function handler(req, res) {
     const phone = field(data.phone, 40);
     const details = field(data.details, 1500);
     const sourcePage = new URL(field(data.page_url, 1000));
-    if (!interest || !flexibility || !name || !/^\S+@\S+\.\S+$/.test(email) ||
+    if (!['Wedding / walima', 'Birthday / family celebration', 'Business gathering', 'Community / creator event', 'Other event'].includes(interest) ||
+        !['Flexible / exploring', 'Specific date preferred', 'Date not decided'].includes(flexibility) ||
+        (flexibility === 'Specific date preferred' && !eventDate) || !name || !/^\S+@\S+\.\S+$/.test(email) ||
         !Number.isInteger(guests) || guests < 1 || guests > 10000 ||
         (phone && !/^\+?[\d().\s-]{10,40}$/.test(phone)) ||
         (eventDate && (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate) ||

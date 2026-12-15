@@ -1,6 +1,17 @@
 const inquiryForm = document.querySelector('form');
 const inquiryButton = inquiryForm.querySelector('button[type="submit"]');
 const inquiryFeedback = inquiryForm.querySelector('.feedback');
+const flexibility = inquiryForm.querySelector('#flexibility');
+const date = inquiryForm.querySelector('#date');
+function updateDate() {
+  const specific = flexibility.value === 'Specific date preferred';
+  date.disabled = !specific;
+  date.required = specific;
+  document.getElementById('date-row').hidden = !specific;
+}
+flexibility.addEventListener('change', updateDate);
+window.addEventListener('pageshow', updateDate);
+updateDate();
 let submitting = false;
 let submitted = false;
 
@@ -8,13 +19,18 @@ inquiryForm.addEventListener('submit', async event => {
   event.preventDefault();
   if (submitting || submitted || !inquiryForm.reportValidity()) return;
   const data = new FormData(inquiryForm);
-  const query = new URLSearchParams(location.search);
+  let analyticsAllowed = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem('dm-analytics-choice'));
+    analyticsAllowed = saved?.choice === 'accepted' && Date.now() - saved.at < 180 * 86400000;
+  } catch { /* Consent is optional. */ }
+  const query = new URLSearchParams(analyticsAllowed ? location.search : '');
   const payload = {
     interest: data.get('Interest'),
-    event_date: data.get('Preferred event date'),
+    event_date: data.get('Preferred event date') || '',
     date_flexibility: data.get('Date flexibility'),
     guest_count: Number(data.get('Estimated guests')),
-    planning_support: data.get('Planning support (optional)'),
+    planning_support: '',
     name: data.get('Name'),
     email: data.get('Email'),
     phone: data.get('Phone (optional)'),
@@ -41,6 +57,7 @@ inquiryForm.addEventListener('submit', async event => {
     inquiryButton.textContent = siteT('Inquiry sent');
     inquiryFeedback.textContent = siteT('Thanks. Your inquiry was sent. Our team will follow up. This is not a reservation or date hold.');
     inquiryForm.reset();
+    updateDate();
   } catch {
     inquiryFeedback.textContent = siteT('We could not confirm delivery. Your details are still here; please try again later.');
     inquiryButton.textContent = siteT('Send event inquiry →');

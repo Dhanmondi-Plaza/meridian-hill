@@ -1,3 +1,4 @@
+process.env.VERCEL_ENV = 'production'; // Synthetic endpoint, fetch mocked below.
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const handler = require('../api/lead.js');

@@ -1,0 +1,31 @@
+.dm-family{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#10221c;color:#f4ebd8;padding:0 max(16px,calc((100% - 1160px)/2));font:500 13px/1.35 system-ui,sans-serif;letter-spacing:.01em}.dm-family a{color:inherit;display:flex;align-items:center;gap:6px;text-decoration:none;min-height:38px}.dm-family img{width:36px;height:24px;object-fit:contain}.dm-family a:hover{text-decoration:underline}.dm-family a:focus-visible{outline:2px solid white;outline-offset:-2px}@media(max-width:480px){.dm-family{font-size:12px;padding:0 12px}.dm-family img{width:28px}}.meridian .wordmark img{display:block;width:136px;height:66px;object-fit:contain;background:#181915;border-radius:4px}
+.meridian .languagebar{position:relative;inset:auto;margin-left:auto;z-index:60}
+.meridian .lang-kicker,.meridian .lang-current-flag{display:none}
+.meridian .lang-picker summary{min-width:0;min-height:44px;padding:8px;gap:6px;color:inherit;background:transparent;box-shadow:none;border:1px solid var(--line);border-radius:4px}
+.meridian .lang-current-name{font:15px system-ui;color:#252218}
+.meridian .lang-chevron{color:#252218;stroke:currentColor}
+.meridian .lang-options{top:calc(100% + 6px);bottom:auto;max-height:65vh;overflow:auto}
+.meridian .nav{gap:18px}
+.meridian .hero{padding:44px 0;gap:38px;grid-template-columns:1fr 1.2fr}
+.meridian .venue{position:relative;margin:0}
+.venue img{width:100%;height:clamp(410px,36vw,570px);object-fit:cover;display:block;border-radius:48% 48% 4px 4px}
+.venue figcaption{position:absolute;bottom:12px;left:12px;right:auto;max-width:calc(100% - 24px);padding:6px 10px;font:13px/1.4 system-ui;background:#fffaf0;color:#342918;border-radius:3px}
+.meridian .occasion img{display:block;width:100%;height:auto;aspect-ratio:1.7;object-fit:cover;margin-bottom:16px}
+.meridian #date-row[hidden]{display:none}
+.meridian .section{padding-block:54px}
+@media(max-width:800px){
+.meridian .nav{gap:8px}.meridian .wordmark img{width:108px;height:54px}
+.meridian .hero{grid-template-columns:1fr;padding:24px 0;gap:20px}
+.meridian .hero .lead{margin-top:14px;line-height:1.5}
+.meridian .hero .actions{margin-top:18px}
+.meridian .venue img{height:auto;aspect-ratio:1.55;border-radius:4px}
+.meridian .section{padding-block:34px}
+.meridian .lang-options{right:-62px}
+.meridian .lang-current-name{font-size:13px}
+}
+@media(max-width:360px){.meridian .wordmark img{width:84px}.meridian .nav{gap:4px}}
+
+
+.dm-legal{display:flex;justify-content:center;gap:20px;padding:10px;background:#10221c;color:#f4ebd8;font:14px/1.5 system-ui}.dm-legal a{color:inherit;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+
+.meridian .lang-picker:not([open]) .lang-chevron{transform:rotate(180deg)}.meridian .lang-picker[open] .lang-chevron{transform:none}.meridian .languagebar summary:focus-visible{outline:2px solid #64491d;outline-offset:2px}
