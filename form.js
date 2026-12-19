@@ -41,6 +41,7 @@ inquiryForm.addEventListener('submit', async event => {
     inquiryButton.textContent = siteT('Inquiry sent');
     inquiryFeedback.textContent = siteT('Thanks. Your inquiry was sent. Our team will follow up. This is not a reservation or date hold.');
     inquiryForm.reset();
+    document.dispatchEvent(new CustomEvent('meridian-hill:inquiry-confirmed'));
   } catch {
     inquiryFeedback.textContent = siteT('We could not confirm delivery. Your details are still here; please try again later.');
     inquiryButton.textContent = siteT('Send event inquiry →');
