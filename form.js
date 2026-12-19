@@ -7,7 +7,8 @@ function updateDate() {
   const specific = flexibility.value === 'Specific date preferred';
   date.disabled = !specific;
   date.required = specific;
-  document.getElementById('date-row').hidden = !specific;
+  // Keep both grid layers measured, including when a translated label wraps.
+  document.getElementById('date-row').hidden = false;
 }
 flexibility.addEventListener('change', updateDate);
 window.addEventListener('pageshow', updateDate);

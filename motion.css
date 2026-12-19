@@ -1,0 +1,52 @@
+/* The two date states share a grid cell sized to the larger translation. */
+.date-slot {display:grid;min-width:0}
+.date-slot > * {grid-area:1/1;min-width:0}
+.date-slot #date-row:has(:disabled) {visibility:hidden}
+.date-hint {
+  align-self:center;padding:10px 14px;border-inline-start:2px solid var(--accent);
+  font:italic 1rem/1.45 Georgia,serif;color:var(--accent);margin:0;
+}
+.date-slot:has(#date:enabled) .date-hint {visibility:hidden}
+.meridian .venue {overflow:hidden;border-radius:48% 48% 4px 4px}
+@media(max-width:800px){.meridian .venue {border-radius:4px}}
+#planning summary {position:relative;list-style:none}
+#planning summary::-webkit-details-marker {display:none}
+#planning summary::before,#planning summary::after {
+  content:"";position:absolute;right:6px;top:50%;width:15px;height:1.5px;background:var(--accent)
+}
+#planning summary::after {transform:rotate(90deg)}
+#planning details[open] summary::after {transform:rotate(0)}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .meridian {--settle:cubic-bezier(.2,.7,.25,1)}
+  @keyframes venue-approach {from{transform:scale(1.065)}to{transform:scale(1)}}
+  @keyframes welcome {from{opacity:.35;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @keyframes light-in {from{opacity:.35}to{opacity:1}}
+  @keyframes unveil {from{clip-path:inset(0 0 13%);opacity:.65}to{clip-path:inset(0);opacity:1}}
+  .hero .venue img {animation:venue-approach 3200ms var(--settle) backwards;transform-origin:50% 43%}
+  .hero .eyebrow,.hero h1,.hero .lead {animation:welcome 760ms var(--settle) backwards}
+  .hero .eyebrow {display:inline-block}
+  .hero h1 {animation-delay:80ms}
+  .hero .lead {animation-delay:160ms}
+  .hero figcaption {animation:light-in 480ms ease-out 240ms backwards}
+  .arriving {animation:welcome 560ms var(--settle) var(--beat,0ms) backwards}
+  .occasion.arriving img {animation:unveil 900ms var(--settle) var(--beat,0ms) backwards}
+  @media(min-width:761px) {
+    .grid .card:nth-child(2),.occasion:nth-child(even) {--beat:80ms}
+    .grid .card:nth-child(3) {--beat:160ms}
+  }
+  #planning summary::after {transition:transform 220ms var(--settle)}
+  @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+    #planning details {interpolate-size:allow-keywords}
+    #planning details::details-content {
+      height:0;overflow:hidden;opacity:0;
+      transition:height 260ms var(--settle),opacity 180ms ease,content-visibility 260ms allow-discrete;
+    }
+    #planning details[open]::details-content {height:auto;opacity:1}
+  }
+  #date-row:has(:enabled),.date-slot:has(#date:disabled) .date-hint {animation:light-in 160ms ease-out}
+  .meridian .button {transition:transform 180ms var(--settle),filter 180ms ease}
+  @media(hover:hover){.meridian .button:hover {transform:translateY(-2px)}}
+  .meridian .button:active {transform:translateY(0)}
+  .meridian .navlinks.open {animation:welcome 200ms var(--settle)}
+  .feedback:not(:empty) {animation:light-in 160ms ease-out}
+}
