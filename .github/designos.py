@@ -73,18 +73,33 @@ def run():
     def embed(labels):
         batch=tok.encode_batch(labels)
         return encode(text,{'input_ids':np.array([t.ids for t in batch],dtype=np.int64),'attention_mask':np.array([t.attention_mask for t in batch],dtype=np.int64)})
-    def rate(path):
+    from calibration import fit
+    calibrate=fit(Path('.github/design-ratings.json'))
+    def rate(path,views):
         im=Image.open(path).convert('RGB')
         w,h=im.size
-        im=im.crop((0,0,w,min(h,900 if w>700 else 844 if w>320 else 720)))
-        im=ImageOps.pad(im,(224,224),color='#808080')
-        x=(np.asarray(im)/255-[.48145466,.4578275,.40821073])/[.26862954,.26130258,.27577711]
-        v=encode(vision,{'pixel_values':x.transpose(2,0,1)[None].astype('float32')})
-        sims=(v@prompts.T).reshape(-1,2)
-        scores=100/(1+np.exp(-100*(sims[:,0]-sims[:,1])))
+        height=900 if w>700 else 844 if w>320 else 720
         context=json.loads(path.with_suffix('.context').read_text())
+        panels=[]
+        for y in range(height,h,height):
+            start=min(y,h-height)
+            panels.append(('y'+str(start),im.crop((0,start,w,start+height))))
+        for view in views:
+            panels.append((view,Image.open(out/view).convert('RGB')))
+        im=im.crop((0,0,w,min(h,height)))
+        def assess(im):
+            im=ImageOps.pad(im,(224,224),color='#808080')
+            x=(np.asarray(im)/255-[.48145466,.4578275,.40821073])/[.26862954,.26130258,.27577711]
+            v=encode(vision,{'pixel_values':x.transpose(2,0,1)[None].astype('float32')})
+            sims=(v@prompts.T).reshape(-1,2)
+            scores=100/(1+np.exp(-100*(sims[:,0]-sims[:,1])))
+            return v,{a[0]:round(float(s),1) for a,s in zip(axes,scores)}
+        v,hero=assess(im)
+        def panel(name,scores):
+            return dict(view=name,scores=scores,weighted=round(sum(scores[a[0]]*a[1] for a in axes)/93,1),calibration=calibrate(scores))
+        detail=[panel('opening',hero)]+[panel(name,assess(pic)[1]) for name,pic in panels]
         metrics=creative.review(context,cfg['brief'],v[0],embed)
-        return metrics,{a[0]:round(float(s),1) for a,s in zip(axes,scores)}
+        return metrics,hero,dict(media=context.get('media',[]),views=detail,mean=round(sum(x['weighted'] for x in detail)/len(detail),1))
     report=json.loads((out/'report.json').read_text())
     reviews=Path('.github/design-reviews.json')
     library=json.loads(reviews.read_text()) if reviews.exists() else []
@@ -98,8 +113,9 @@ def run():
     if not expected.issubset(report):sys.exit('Missing configured screenshots')
     if not report:raise RuntimeError('No screen evidence')
     for k,row in report.items():
-        priorMetrics,before=rate(out/(k+'-before.png'))
-        metrics,after=rate(out/(k+'-after.png'))
+        priorMetrics,before,oldPage=rate(out/(k+'-before.png'),row['before'].get('mediaViews',[]))
+        metrics,after,newPage=rate(out/(k+'-after.png'),row['after'].get('mediaViews',[]))
+        row['pageReview']=dict(before=oldPage,after=newPage)
         rank=sorted(axes,key=lambda a:after[a[0]]-before[a[0]]+.2*after[a[0]])
         major=row['changed']>=.10 or row.get('major',False)
         changed=row['changed']>0 or row.get('resized',False)
