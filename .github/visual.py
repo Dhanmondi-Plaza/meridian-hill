@@ -50,6 +50,18 @@ def capture(browser,root,label,app):
                   broken:[...document.images].filter(i=>i.offsetWidth&&i.complete&&!i.naturalWidth&&i.src.startsWith(location.origin+'/')).length,
                   clipped:[...document.querySelectorAll('button,input[type=submit],a[href]')].filter(e=>e.clientWidth>10&&e.scrollWidth>e.clientWidth+3&&getComputedStyle(e).overflowX==='hidden'&&getComputedStyle(e).textOverflow!=='ellipsis').length
                 })""")
+                # Only aggregate measures and text embeddings leave the local review process.
+                context=p.evaluate("""() => {
+                  const root=document.querySelector('main')||document.body;
+                  const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
+                  const snapshot=e=>({text:(e.innerText||e.getAttribute('aria-label')||'').trim().slice(0,140),top:Math.round(e.getBoundingClientRect().top)});
+                  const items=sel=>Array.from(root.querySelectorAll(sel)).filter(visible).map(snapshot);
+                  const photos=Array.from(root.querySelectorAll('img')).filter(e=>visible(e)&&e.clientWidth>=140&&e.clientHeight>=100);
+                  return {copy:root.innerText.slice(0,16000),heads:items('h1,h2,h3').slice(0,24),actions:items('button,a[href],[role=button]').slice(0,90),
+                    image:minTop(photos),form:minTop(Array.from(root.querySelectorAll('input[type=email]')).filter(visible)),height:innerHeight};
+                  function minTop(nodes){return nodes.length?Math.round(Math.min(...nodes.map(e=>e.getBoundingClientRect().top))):null}
+                }""")
+                (OUT/(key+'-'+label+'.context')).write_text(json.dumps(context))
                 file=OUT/(key+'-'+label+'.png')
                 p.screenshot(path=str(file),full_page=True,animations='disabled',caret='hide')
                 if label=='after':
