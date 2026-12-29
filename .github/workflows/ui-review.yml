@@ -2,6 +2,8 @@ name: UI review
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -9,6 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
+      REVIEW_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       NEXT_TELEMETRY_DISABLED: '1'
       WRANGLER_SEND_METRICS: 'false'
@@ -27,8 +30,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: visual-review
-          retention-days: 5
+          name: visual-review-${{ github.sha }}
+          retention-days: 30
           path: |
             visual-results/*.png
             visual-results/report.json

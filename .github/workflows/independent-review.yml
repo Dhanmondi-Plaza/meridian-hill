@@ -1,0 +1,46 @@
+name: Independent review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+permissions:
+  pull-requests: read
+jobs:
+  independent-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Verify a separate reviewer approved the current revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const {execFileSync} = require('node:child_process')
+          const {GITHUB_REPOSITORY: repo, PR, SHA} = process.env
+          const api = path => JSON.parse(execFileSync('gh', ['api', 'repos/'+repo+'/'+path], {encoding:'utf8'}))
+          const pr = api('pulls/'+PR)
+          if (pr.head.sha !== SHA) throw Error('Revision changed')
+          const latest = new Map()
+          for(let page=1; page<=10; page++){
+            const rows = api('pulls/'+PR+'/reviews?per_page=100&page='+page)
+            for(const r of rows){
+              if (!r.user || r.user.type !== 'User' || r.user.id === pr.user.id) continue
+              if (['APPROVED','CHANGES_REQUESTED','DISMISSED'].includes(r.state)) latest.set(r.user.login,r)
+            }
+            if(rows.length<100) break
+            if(page===10) throw Error('Review pagination exceeded')
+          }
+          let approved=false
+          for(const [login,r] of latest){
+            if(r.state==='DISMISSED') continue
+            const role=api('collaborators/'+encodeURIComponent(login)+'/permission').permission
+            if(!['admin','maintain','write'].includes(role)) continue
+            if(r.state==='CHANGES_REQUESTED') throw Error('Unresolved changes requested')
+            if(r.state==='APPROVED' && r.commit_id===SHA) approved=true
+          }
+          if(!approved) throw Error('An independent maintainer must approve this revision')
+          NODE
