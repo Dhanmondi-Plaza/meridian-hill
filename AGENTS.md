@@ -40,3 +40,6 @@ Review the creative before/after fields in designos.json. Compare positioning, c
 
 ## Creative exploration
 Before committing to a major redesign, compare five working concepts in Preview Studio. Explore premium, editorial, cinematic, interactive 3D and experimental approaches or task-specific equivalents. Use A–E order for directions and prototypes (distinct HTTPS URLs). Record selected (A–E), reason, refinement, verification, motion (including reduced motion) and performance (measured on mobile). Inspect each prototype manually. CI validates the evidence structure only. Never animate sensitive workflows just to pass review.
+
+## Full-page creative evidence
+Inspect pageReview before and after in designos.json. Each tile and scrolled media capture has its own ten scores. Mean includes the opening and media views. Keep the original opening score for comparisons. Check motion and keyboard interaction separately. To calibrate Color and Craft, supply .github/design-ratings.json as a list of records with unique reference URL in reference, raw DesignOS scores in model and independent human averages in human (both objects keyed by Color and Craft, range 0–100). Require 12 distinct examples per axis. Leave-one-out error must improve before reporting estimates. No ratings means uncalibrated. Never invent examples or change approval thresholds.

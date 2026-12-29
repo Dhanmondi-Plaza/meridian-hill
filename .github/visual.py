@@ -56,14 +56,25 @@ def capture(browser,root,label,app):
                   const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
                   const snapshot=e=>({text:(e.innerText||e.getAttribute('aria-label')||'').trim().slice(0,140),top:Math.round(e.getBoundingClientRect().top)});
                   const items=sel=>Array.from(root.querySelectorAll(sel)).filter(visible).map(snapshot);
-                  const photos=Array.from(root.querySelectorAll('img')).filter(e=>visible(e)&&e.clientWidth>=140&&e.clientHeight>=100);
+                  const photos=Array.from(root.querySelectorAll('img,video,canvas,model-viewer')).filter(e=>visible(e)&&e.clientWidth>=140&&e.clientHeight>=100);
                   return {copy:root.innerText.slice(0,16000),heads:items('h1,h2,h3').slice(0,24),actions:items('button,a[href],[role=button]').slice(0,90),
-                    image:minTop(photos),form:minTop(Array.from(root.querySelectorAll('input[type=email]')).filter(visible)),height:innerHeight};
+                    media:photos.map(e=>({kind:e.localName,y:Math.round(e.getBoundingClientRect().top),height:e.clientHeight})),image:minTop(photos),form:minTop(Array.from(root.querySelectorAll('input[type=email]')).filter(visible)),height:innerHeight};
                   function minTop(nodes){return nodes.length?Math.round(Math.min(...nodes.map(e=>e.getBoundingClientRect().top))):null}
                 }""")
                 (OUT/(key+'-'+label+'.context')).write_text(json.dumps(context))
                 file=OUT/(key+'-'+label+'.png')
                 p.screenshot(path=str(file),full_page=True,animations='disabled',caret='hide')
+                # Visit lazy media separately so interaction cannot change the baseline.
+                views=[]
+                for y in sorted(set(max(0,m['y']-40) for m in context['media'] if m['kind']!='img'))[:4]:
+                    p.evaluate("y=>window.scrollTo(0,y)",y)
+                    p.wait_for_timeout(650)
+                    extra=file.with_name(file.stem+'-media-'+str(y)+'.png')
+                    p.screenshot(path=str(extra),animations='disabled',caret='hide')
+                    views.append(extra.name)
+                if views:
+                    info['mediaViews']=views
+                    p.evaluate("window.scrollTo(0,0)")
                 if label=='after':
                     # Trials run only after evidence capture. They never change the tested original.
                     info['trials']=p.evaluate("""()=>{
