@@ -27,3 +27,11 @@ Run UI review on every PR. Inspect the visual-review artifact (before, after, wh
 
 Fix regressions. For an intentional change, document the reason, review the exact image pair and copy only its report review token to .github/visual-approvals.txt, one per line. Remove obsolete tokens. Never auto-approve. DOM failures cannot be waived by a token. Preserve the evidence job name.
  
+
+## DesignOS v1
+
+Read .github/designos.json and .github/designos.py before interface work. Prioritize the named task and product character. Remove redundant headings, badges, menus and nested cards. Prefer authentic assets, consistent alignment, readable density, one obvious primary action, native interaction, keyboard access and motion that explains state. For significant redesigns compare evolution, a proven pattern and an original treatment. Inspect real references and record URLs, the useful pattern and its limits. Use Mobbin when available. Do not invent research.
+
+Inspect the visual-review artifact in staging Preview Studio → DesignOS. Look at before and after, diff and independent CLIP suggestions. Correct defects, rerun, and repeat until verified. Do not alter snapshots to obtain a pass. Evaluate motion, emotional fit, tap accuracy and actual task completion separately. Model affinities are uncalibrated prompts for inspection. Never accept on score alone. Record real reviewer choices only. For an intentional pixel change include the exported decisions in .github/design-reviews.json, preserving earlier records, and current visual approvals as required by the existing workflow. A large redesign needs reference evidence and three distinct approaches. Do not submit private screenshots or customer records externally.
+
+The entry point for the shared review is the staging /preview-studio DesignOS panel. Download and extract visual-review from Actions. Select designos.json and all PNGs together. A UI file change with no captured effect needs an affected route or state in the render suite. Check all impacted states, including new routes. The 10% pixel threshold is an automatic redesign trigger, not an exemption for smaller redesigns. Use the Studio feedback library for pairwise decisions. A rejection means edit the source and rerun CI. A preference does not grant deployment permission. Only use synthetic data.

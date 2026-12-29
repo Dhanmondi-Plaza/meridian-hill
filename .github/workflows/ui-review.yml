@@ -24,6 +24,15 @@ jobs:
           python3 -m playwright install --with-deps chromium
           python3 .github/visual.py --test
           python3 .github/visual.py "$RUNNER_TEMP/before"
+      - name: DesignOS independent visual critique
+        if: ${{ !cancelled() }}
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DOWNLOAD_TIMEOUT: '90'
+        run: |
+          python3 -m pip install onnxruntime==1.23.2 tokenizers==0.22.1 huggingface-hub==0.36.0 numpy==2.3.4
+          python3 .github/designos.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -32,5 +41,6 @@ jobs:
           path: |
             visual-results/*.png
             visual-results/report.json
+            visual-results/designos.json
       - if: github.event_name == 'pull_request'
         run: python3 .github/ui_review.py
