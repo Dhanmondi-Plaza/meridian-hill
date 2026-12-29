@@ -20,3 +20,10 @@ For UI pull requests put each of these labels on its own line followed by concre
 - Regression checks:
 
 For a change matching UI file patterns with no user-visible impact, document the reason on a line beginning with "No UI impact:" for reviewer verification.
+
+## Automated visual review
+
+Run UI review on every PR. Inspect the visual-review artifact (before, after, white pixels on the diff mask and report.json). Expand .github/visual.json for changed routes using isolated local data. Default coverage is the configured entry screens only. External browser requests are blocked. The gate flags new horizontal overflow, clipped controls, broken local images, blank pages, changed dimensions, over 0.2% changed pixels or over 12% in a roughly 64px tile, with channel tolerance 28. Existing DOM defects are reported separately.
+
+Fix regressions. For an intentional change, document the reason, review the exact image pair and copy only its report review token to .github/visual-approvals.txt, one per line. Remove obsolete tokens. Never auto-approve. DOM failures cannot be waived by a token. Preserve the evidence job name.
+ 

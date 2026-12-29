@@ -6,11 +6,31 @@ permissions:
   contents: read
 jobs:
   evidence:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      NEXT_TELEMETRY_DISABLED: '1'
+      WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: python3 .github/ui_review.py
+      - run: git worktree add --detach "$RUNNER_TEMP/before" "$BASE"
+      - name: Render and compare
+        run: |
+          python3 -m pip install playwright==1.55.0 pillow==11.3.0
+          python3 -m playwright install --with-deps chromium
+          python3 .github/visual.py --test
+          python3 .github/visual.py "$RUNNER_TEMP/before"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-review
+          retention-days: 5
+          path: |
+            visual-results/*.png
+            visual-results/report.json
+      - if: github.event_name == 'pull_request'
+        run: python3 .github/ui_review.py
