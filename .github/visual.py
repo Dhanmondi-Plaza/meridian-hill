@@ -6,7 +6,7 @@ from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
 
 OUT = Path('visual-results')
-SIZES = [(320,720),(390,844),(1440,900)]
+SIZES = [(320,720),(390,844),(768,1024),(1024,768),(1440,900),(1920,1080)]
 CONFIG = json.loads(Path('.github/visual.json').read_text())
 def compare(a,b):
     size = tuple(map(max, zip(a.size,b.size)))
@@ -53,6 +53,8 @@ def capture(browser,root,label,app):
                 file=OUT/(key+'-'+label+'.png')
                 p.screenshot(path=str(file),full_page=True,animations='disabled',caret='hide')
                 p.context.close()
+                if label=='after' and route in ('/','/index.html'):
+                    check_visitor(browser,url,route,w,h,info)
                 data[key]=(file,info)
                 print(label,key,info,flush=True)
     except Exception:
@@ -66,11 +68,44 @@ def capture(browser,root,label,app):
         log.close()
     return data
 
+def check_visitor(browser,url,route,w,h,info):
+    # Separate normal-motion pass. All integrations and all writes stay offline.
+    page=browser.new_page(viewport={'width':w,'height':h},reduced_motion='no-preference',service_workers='block')
+    page.route('**/*',lambda r:r.continue_() if r.request.method=='GET' and r.request.url.startswith(url+'/') else r.abort())
+    try:
+        page.goto(url+route,wait_until='load',timeout=60000)
+        page.keyboard.press('Tab')
+        if not page.evaluate("document.activeElement !== document.body"):
+            raise RuntimeError('No keyboard focus on first Tab')
+        form=page.locator('form[action="/api/lead"], form[action="/api/homepage"]').first
+        if form.count():
+            if not form.locator('input[type=email][required]').count():
+                raise RuntimeError('Required email field missing')
+            valid=form.evaluate("""f=>{
+                const email=f.querySelector('input[type=email]')
+                email.value='invalid'
+                const rejected=!email.checkValidity()
+                email.value='visitor@example.invalid'
+                return rejected && email.checkValidity()
+            }""")
+            if not valid: raise RuntimeError('Email validation or recovery failed')
+            info['visitor']='keyboard and email validation recovery'
+        else:
+            contact=page.locator('a[href$="contact.html"]').first
+            if not contact.count(): raise RuntimeError('Missing visitor form or contact path')
+            dest=contact.evaluate("a=>a.href")
+            if not dest.startswith(url+'/') or not page.goto(dest).ok or not page.locator('a.contact-card[href^="mailto:"]').count():
+                raise RuntimeError('Contact handoff failed')
+            info['visitor']='keyboard and local contact handoff'
+    finally:
+        page.context.close()
+
 def main(base):
     OUT.mkdir(exist_ok=True)
     errors=[]
     report={}
-    approvals=Path('.github/visual-approvals.txt')
+    # Only a previously reviewed base can authorize a visual difference.
+    approvals=Path(base)/'.github/visual-approvals.txt'
     allowed=approvals.read_text().splitlines() if approvals.exists() else []
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.getenv('LOCAL_CHROME') or None)
@@ -92,11 +127,12 @@ def main(base):
                 report[key]=dict(before=baseline,after=info,changed=ratio,peak=peak,issues=issues,review=token)
                 if issues: errors.append(key+' '+','.join(issues))
         browser.close()
-    (OUT/'report.json').write_text(json.dumps(report,indent=2))
+    (OUT/'report.json').write_text(json.dumps(dict(revision=os.getenv('REVIEW_SHA'),base=os.getenv('BASE'),screens=report),indent=2))
     if errors: sys.exit('\n'.join(errors))
 
 if __name__=='__main__':
     if sys.argv[1]=='--test':
+        assert [w for w,h in SIZES]==[320,390,768,1024,1440,1920]
         a=Image.new('RGB',(390,844),'white')
         b=a.copy()
         b.paste('black',(10,20,55,60))
@@ -104,7 +140,7 @@ if __name__=='__main__':
         assert compare(a,b)[2]>.12
         assert compare(a,Image.new('RGB',a.size,'#fafafa'))[1]==0
         with sync_playwright() as pw:
-            browser=pw.chromium.launch()
+            browser=pw.chromium.launch(executable_path=os.getenv('LOCAL_CHROME') or None)
             from io import BytesIO
             p=browser.new_page(viewport={'width':320,'height':720})
             p.set_content('<button>Save</button>')
