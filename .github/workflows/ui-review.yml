@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   evidence:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

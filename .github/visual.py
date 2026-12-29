@@ -103,4 +103,17 @@ if __name__=='__main__':
         assert compare(a,a)[1:]==(0,0)
         assert compare(a,b)[2]>.12
         assert compare(a,Image.new('RGB',a.size,'#fafafa'))[1]==0
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch()
+            from io import BytesIO
+            p=browser.new_page(viewport={'width':320,'height':720})
+            p.set_content('<button>Save</button>')
+            shot=lambda:Image.open(BytesIO(p.screenshot())).convert('RGB')
+            original=shot()
+            assert compare(original,shot())[1]==0
+            p.add_style_tag(content='button{background:red;width:400px}')
+            assert p.evaluate('document.documentElement.scrollWidth>innerWidth')
+            assert compare(original,shot())[1]>.002
+            browser.close()
+            print('Identical and deliberately regressed browser fixtures passed')
     else: main(sys.argv[1])
