@@ -26,14 +26,22 @@ def validate(token, review, major):
         refs=review.get('references',[])
         if not isinstance(refs,list) or not any(isinstance(r,dict) and urlparse(str(r.get('url'))).scheme=='https' and urlparse(str(r.get('url'))).hostname and useful(r.get('lesson')) for r in refs):return False
         directions=review.get('directions',[])
-        if not isinstance(directions,list) or len(directions)!=3 or not all(useful(s) for s in directions) or len(set(directions))!=3:return False
+        if not isinstance(directions,list) or len(directions)!=5 or not all(useful(s) for s in directions) or len({s.strip().casefold() for s in directions})!=5:return False
+        links=review.get('prototypes')
+        if not isinstance(links,list) or len(links)!=5:return False
+        try:
+            if not all(isinstance(u,str) and urlparse(u).scheme=='https' and urlparse(u).hostname and not re.search(r'\s',u) for u in links):return False
+        except ValueError:return False
+        if len(set(links))!=5 or review.get('selected') not in list('ABCDE'):return False
+        if not all(useful(review.get(k)) for k in ('motion','performance')):return False
     return True
 
 def test():
     t='sample'
     r=dict(decision='candidate',token=t,reason='The action remains easy to find.',refinement='Removed a repeated footer action.',verification='Tested checkout with keyboard input.')
     assert not validate(t,{},False) and validate(t,r,False) and not validate(t,r,True)
-    r.update(references=[dict(url='https://example.org/flow',lesson='Use one action for saving.')],directions=['Keep the single list layout.','Replace cards with a compact grid.','Use a focused stepper with a summary.'])
+    r.update(references=[dict(url='https://example.org/flow',lesson='Use one action for saving.')],directions=['Keep the single list layout.','Replace cards with a compact grid.','Use a focused stepper with a summary.','Rotate a physical product model.','Reveal options with touch.'],prototypes=['https://example.org/'+k for k in 'ABCDE'],selected='B',motion='Reduced motion stops the spin.',performance='Measured startup on a mobile device.')
+    for bad in [dict(directions=r['directions'][:3]),dict(prototypes=['https://example.org/']*5),dict(selected=''),dict(motion=''),dict(performance='')]:assert not validate(t,dict(r,**bad),True)
     assert validate(t,r,True) and not validate('stale',r,True)
     assert not validate(t,dict(r,decision='before'),True)
     print('Missing, stale, rejected and incomplete redesign reviews blocked')
