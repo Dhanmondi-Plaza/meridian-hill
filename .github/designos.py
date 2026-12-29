@@ -75,7 +75,9 @@ def run():
     library=json.loads(reviews.read_text()) if reviews.exists() else []
     blocked=[]
     paths=subprocess.check_output(['git','diff','--name-only',os.environ['BASE'],'HEAD'],text=True).splitlines()
-    ui=[p for p in paths if not p.startswith(('.github/','tests/','docs/')) and re.search(r'\.(tsx|jsx|css|scss|html|vue|svelte|swift|kt|svg|webp|png|avif)
+    ui=[p for p in paths if not p.startswith(('.github/','tests/','docs/')) and re.search(r'\.(tsx|jsx|css|scss|html|vue|svelte|swift|kt|svg|webp|png|avif)$',p,re.I)]
+    scope=hashlib.sha256((cfg['repo']+subprocess.check_output(['git','diff','--no-color','--binary',os.environ['BASE'],'HEAD','--',*ui],text=True) if ui else cfg['repo']).encode()).hexdigest()
+    covered=any(r['changed']>0 or r.get('resized') for r in report.values())
     if not report:raise RuntimeError('No screen evidence')
     for k,row in report.items():
         before=rate(out/(k+'-before.png'))
@@ -100,29 +102,6 @@ def run():
     (out/'designos.json').write_text(json.dumps(payload,indent=2))
     if ui and not covered:
         sys.exit('UI files changed without a rendered difference. Add the affected route or state to visual coverage. '+', '.join(ui[:10]))
-    if blocked:sys.exit('DesignOS requires screenshot-bound decisions for '+', '.join(blocked))
-if __name__=='__main__':
-    test()
-    if '--test' not in sys.argv:run()
-,p,re.I)]
-    scope=hashlib.sha256((cfg['repo']+subprocess.check_output(['git','diff','--no-color','--binary',os.environ['BASE'],'HEAD','--',*ui],text=True) if ui else cfg['repo']).encode()).hexdigest()
-    covered=any(r['changed']>0 or r.get('resized') for r in report.values())
-    if not report:raise RuntimeError('No screen evidence')
-    for k,row in report.items():
-        before=rate(out/(k+'-before.png'))
-        after=rate(out/(k+'-after.png'))
-        rank=sorted(axes,key=lambda a:after[a[0]]-before[a[0]]+.2*after[a[0]])
-        major=row['changed']>=.10 or row.get('major',False)
-        changed=row['changed']>0 or row.get('resized',False)
-        token=row['review']
-        ok=any(validate(token,r,major) for r in library)
-        row.update(prior=before,scores=after,major=major,required=changed,accepted=ok,
-                   critique=[a[0]+' · '+a[4] for a in rank[:3]],
-                   score=round(sum(after[a[0]]*a[1] for a in axes)/93,1))
-        if changed and not ok:blocked.append(k)
-        print(k,'review required' if changed and not ok else 'clear',row['critique'][0])
-    payload=dict(version=1,product=cfg,model=model,revision=rev,screens=report,commit=os.getenv('GITHUB_SHA','local'))
-    (out/'designos.json').write_text(json.dumps(payload,indent=2))
     if blocked:sys.exit('DesignOS requires screenshot-bound decisions for '+', '.join(blocked))
 if __name__=='__main__':
     test()
