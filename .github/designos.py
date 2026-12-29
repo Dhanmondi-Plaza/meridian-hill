@@ -78,6 +78,9 @@ def run():
     ui=[p for p in paths if not p.startswith(('.github/','tests/','docs/')) and re.search(r'\.(tsx|jsx|css|scss|html|vue|svelte|swift|kt|svg|webp|png|avif)$',p,re.I)]
     scope=hashlib.sha256((cfg['repo']+subprocess.check_output(['git','diff','--no-color','--binary',os.environ['BASE'],'HEAD','--',*ui],text=True) if ui else cfg['repo']).encode()).hexdigest()
     covered=any(r['changed']>0 or r.get('resized') for r in report.values())
+    config=json.loads(Path('.github/visual.json').read_text())
+    expected={app['name']+'-'+(route.strip('/').replace('/','_') or 'home')+'-'+str(w) for app in config for route in app['routes'] for w in [320,390,1440]}
+    if not expected.issubset(report):sys.exit('Missing configured screenshots')
     if not report:raise RuntimeError('No screen evidence')
     for k,row in report.items():
         before=rate(out/(k+'-before.png'))
@@ -92,6 +95,10 @@ def run():
             row['coverageGap']=ui[:20]
             changed=True
         problems=[f"{field} · {row['before'][field]} → {row['after'][field]}" for field in ('overflow','broken','clipped') if row['after'][field]]
+        for t in row['after'].get('trials',[]):
+            problems.append(f"Trial · {t['label']} at ({t['x']}, {t['y']}) fit after {t['css']}. Verify surrounding content before adopting.")
+        related=[r for r in library if isinstance(r,dict) and r.get('repo')==cfg['repo'] and r.get('screen')==k and r.get('token')!=token]
+        if related: problems.append('Prior preference · '+str(related[0].get('reason',''))[:250])
         ok=any(validate(token,r,major) for r in library)
         row.update(prior=before,scores=after,major=major,required=changed,accepted=ok,
                    critique=problems+[a[0]+' · '+a[4] for a in rank[:3]],

@@ -52,6 +52,28 @@ def capture(browser,root,label,app):
                 })""")
                 file=OUT/(key+'-'+label+'.png')
                 p.screenshot(path=str(file),full_page=True,animations='disabled',caret='hide')
+                if label=='after':
+                    # Trials run only after evidence capture. They never change the tested original.
+                    info['trials']=p.evaluate("""()=>{
+                        const nodes=[...document.querySelectorAll('button,a[href],input[type=submit],img,table,h1,h2,p')];
+                        const problem=e=>e.clientWidth>10 && (e.getBoundingClientRect().right>innerWidth+1 || (e.scrollWidth>e.clientWidth+3 && getComputedStyle(e).overflowX==='hidden' && getComputedStyle(e).textOverflow!=='ellipsis'));
+                        const out=[];
+                        for(const e of nodes.filter(problem).slice(0,4)){
+                            const original=e.getAttribute('style'), rect=e.getBoundingClientRect(), label=e.tagName.toLowerCase()+(e.id?'#'+e.id:'');
+                            for(const css of ['max-width:100%;min-width:0;box-sizing:border-box','white-space:normal;overflow-wrap:anywhere;min-width:0;height:auto;max-width:100%']){
+                                const prior=document.documentElement.scrollWidth;
+                                try{
+                                    e.style.cssText+=';'+css;
+                                    const next=e.getBoundingClientRect();
+                                    if(!problem(e)&&next.height>0&&next.width>0&&document.documentElement.scrollWidth<=prior&&e.scrollHeight<=e.clientHeight+2){
+                                        out.push({label,css,x:Math.round(rect.x),y:Math.round(rect.y),before:Math.round(rect.width),after:Math.round(next.width)});
+                                        break;
+                                    }
+                                }finally{if(original===null)e.removeAttribute('style');else e.setAttribute('style',original)}
+                            }
+                        }
+                        return out
+                    }""")
                 p.context.close()
                 data[key]=(file,info)
                 print(label,key,info,flush=True)

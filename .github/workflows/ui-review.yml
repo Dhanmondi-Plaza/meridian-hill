@@ -25,7 +25,7 @@ jobs:
           python3 .github/visual.py --test
           python3 .github/visual.py "$RUNNER_TEMP/before"
       - name: DesignOS independent visual critique
-        if: ${{ !cancelled() && hashFiles('visual-results/report.json') != '' }}
+        if: ${{ !cancelled() }}
         env:
           HF_HUB_DISABLE_XET: '1'
           HF_HUB_DISABLE_TELEMETRY: '1'
