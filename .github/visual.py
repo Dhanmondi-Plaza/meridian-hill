@@ -89,7 +89,7 @@ def main(base):
                     if info[field]>baseline[field]: issues.append(field)
                 if (a.size!=b.size or ratio>.002 or peak>.12) and token not in allowed:
                     issues.append('visual change')
-                report[key]=dict(before=baseline,after=info,changed=ratio,peak=peak,issues=issues,review=token)
+                report[key]=dict(before=baseline,after=info,changed=ratio,resized=a.size!=b.size,peak=peak,issues=issues,review=token)
                 if issues: errors.append(key+' '+','.join(issues))
         browser.close()
     (OUT/'report.json').write_text(json.dumps(report,indent=2))
