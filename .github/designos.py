@@ -38,7 +38,9 @@ def test():
     assert not validate(t,dict(r,decision='before'),True)
     print('Missing, stale, rejected and incomplete redesign reviews blocked')
 
+import creative
 def run():
+    creative.test()
     import numpy as np
     import onnxruntime as ort
     from tokenizers import Tokenizer
@@ -60,6 +62,9 @@ def run():
     tokens=tok.encode_batch(['a screenshot of an app with '+s for a in axes for s in a[2:4]])
     prompts=encode(text,{'input_ids':np.array([t.ids for t in tokens],dtype=np.int64),'attention_mask':np.array([t.attention_mask for t in tokens],dtype=np.int64)})
     vision=encoder('vision')
+    def embed(labels):
+        batch=tok.encode_batch(labels)
+        return encode(text,{'input_ids':np.array([t.ids for t in batch],dtype=np.int64),'attention_mask':np.array([t.attention_mask for t in batch],dtype=np.int64)})
     def rate(path):
         im=Image.open(path).convert('RGB')
         w,h=im.size
@@ -69,7 +74,9 @@ def run():
         v=encode(vision,{'pixel_values':x.transpose(2,0,1)[None].astype('float32')})
         sims=(v@prompts.T).reshape(-1,2)
         scores=100/(1+np.exp(-100*(sims[:,0]-sims[:,1])))
-        return {a[0]:round(float(s),1) for a,s in zip(axes,scores)}
+        context=json.loads(path.with_suffix('.context').read_text())
+        metrics=creative.review(context,cfg['brief'],v[0],embed)
+        return metrics,{a[0]:round(float(s),1) for a,s in zip(axes,scores)}
     report=json.loads((out/'report.json').read_text())
     reviews=Path('.github/design-reviews.json')
     library=json.loads(reviews.read_text()) if reviews.exists() else []
@@ -83,8 +90,8 @@ def run():
     if not expected.issubset(report):sys.exit('Missing configured screenshots')
     if not report:raise RuntimeError('No screen evidence')
     for k,row in report.items():
-        before=rate(out/(k+'-before.png'))
-        after=rate(out/(k+'-after.png'))
+        priorMetrics,before=rate(out/(k+'-before.png'))
+        metrics,after=rate(out/(k+'-after.png'))
         rank=sorted(axes,key=lambda a:after[a[0]]-before[a[0]]+.2*after[a[0]])
         major=row['changed']>=.10 or row.get('major',False)
         changed=row['changed']>0 or row.get('resized',False)
@@ -97,6 +104,11 @@ def run():
         problems=[f"{field} · {row['before'][field]} → {row['after'][field]}" for field in ('overflow','broken','clipped') if row['after'][field]]
         for t in row['after'].get('trials',[]):
             problems.append(f"Trial · {t['label']} at ({t['x']}, {t['y']}) fit after {t['css']}. Verify surrounding content before adopting.")
+        suggestions,failures=creative.critique(priorMetrics,metrics,cfg['brief'])
+        problems=failures+suggestions+problems
+        row['creative']=dict(before=priorMetrics,after=metrics,blockers=failures)
+        if failures:blocked.append(k+' conversion regression')
+        print('Creative review',k,metrics,flush=True)
         related=[r for r in library if isinstance(r,dict) and r.get('repo')==cfg['repo'] and r.get('screen')==k and r.get('token')!=token]
         if related: problems.append('Prior preference · '+str(related[0].get('reason',''))[:250])
         ok=any(validate(token,r,major) for r in library)
