@@ -43,3 +43,14 @@ Before committing to a major redesign, compare five working concepts in Preview 
 
 ## Full-page creative evidence
 Inspect pageReview before and after in designos.json. Each tile and scrolled media capture has its own ten scores. Mean includes the opening and media views. Keep the original opening score for comparisons. Check motion and keyboard interaction separately. To calibrate Color and Craft, supply .github/design-ratings.json as a list of records with unique reference URL in reference, raw DesignOS scores in model and independent human averages in human (both objects keyed by Color and Craft, range 0–100). Require 12 distinct examples per axis. Leave-one-out error must improve before reporting estimates. No ratings means uncalibrated. Never invent examples or change approval thresholds.
+## Design Director · interaction review
+
+For Astra and Codex UI work, start with the existing DesignOS brief and approved project references. Write the single user outcome and identify what carries across states. Favor one clear focal point, aligned type, progressive disclosure and uninterrupted identity. Reuse local motion tokens. Explain where a reference would hurt this specific task.
+
+For history-based expansions use Python 3 and Playwright with Chromium. Run the following on both revisions with different EVIDENCE directories, local fixture data and no credentials. CHROME can override the executable.
+
+    python .github/director.py LOCAL_URL TRIGGER_CSS DESTINATION_CSS TEMP_OVERLAY_CSS [SETUP_SELECTOR]
+
+Use unique actionable selectors. For other interactions adapt the steps, end condition and reduced-motion assertion to the component. Keep sensitive screens out of captures. Inspect the start, moving, open and return images at each width alongside the frame coordinates in report.json. Review recordings separately at normal and slow speed. Look for duplicate subjects, reversals, abrupt handoffs, unreadable intermediate labels and lost context. Repeat on rapid interruption, slow data and pointer input. A missing capture, failed check or unresolved defect means revise and rerun before sign-off. Passing only verifies the measured conditions.
+
+In a separate review pass compare A/B without implementation notes. State the first thing seen, whether the task became easier, the strongest objection and the exact frame or state that supports it. Preserve actual reviewer choices in the existing feedback library with reference, reason, scope and exceptions. Never convert a generated opinion to a human approval.
